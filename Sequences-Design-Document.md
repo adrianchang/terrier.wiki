@@ -59,9 +59,6 @@ We have updated these files:
   * `src/include/execution/sql/ddl_executors.h`
   * `src/execution/sql/ddl_executors.cpp`
   * `test/execution/ddl_executors_test.cpp`
-* TrafficCop:
-  * `src/traffic_cop/traffic_cop_util.cpp`
-  * `src/traffic_cop/traffic_cop.cpp`
 * Catalog:
   * `src/include/catalog/catalog_defs.h`
   * `src/include/catalog/catalog_accessor.h`
@@ -69,6 +66,9 @@ We have updated these files:
   * `src/include/catalog/database_catalog.h`
   * `src/catalog/database_catalog.cpp`
   * `test/catalog/catalog_test.cpp`
+* TrafficCop:
+  * `src/traffic_cop/traffic_cop_util.cpp`
+  * `src/traffic_cop/traffic_cop.cpp`
 * Network
   * `src/include/network/network_defs.h`
   * `src/include/network/postgres/postgres_packet_writer.h`
