@@ -1,5 +1,3 @@
-# Sequences Design Document
-
 ## Overview
 
 Implement the sequences feature which works as global counters and can be used as auto-increment keys for tables.
