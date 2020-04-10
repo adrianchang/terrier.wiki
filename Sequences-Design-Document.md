@@ -5,19 +5,73 @@ Implement the sequences feature which works as global counters and can be used a
 The sequences feature works similarly as the one in PostgreSQL.
 
 * Support functionalities:
-	* `nextval` function
-	* `currval` function
-	* `SERIAL` attribute type
+  * `nextval` function
+  * `currval` function
+  * `SERIAL` attribute type
 * Example usage:
-	* `CREATE SEQUENCE my_sequence`;
-	* `CREATE TABLE my_table_1 (id INTEGER NOT NULL DEFAULT nextval(‘my_sequence’))`;
-	* `CREATE TABLE my_table_2 (id SERIAL)`;
-
+  * `CREATE SEQUENCE my_sequence`;
+  * `CREATE TABLE my_table_1 (id INTEGER NOT NULL DEFAULT nextval(‘my_sequence’))`;
+  * `CREATE TABLE my_table_2 (id SERIAL)`;
 
 ## Scope
 Currently, we have established the pipeline of the `CREATE SEQUENCE` and `DROP SEQUENCE` statements.
 
-The implementation has made changes in modules including parser, binder, optimizer, planner, execution, catalog.
+The implementation has made changes in modules including parser, binder, optimizer, planner, execution, catalog, traffic_cop, network.
+
+We have updated these files:
+* Parser:
+  * `src/include/parser/parsenodes.h`
+  * `src/include/parser/create_statement.h`
+  * `src/include/parser/drop_statement.h`
+  * `src/include/parser/postgresparser.h`
+  * `src/parser/postgresparser.cpp`
+  * `test/parser/parser_test.cpp`
+* Binder:
+  * `src/binder/bind_node_visitor.cpp`
+  * `test/binder/binder_test.cpp`
+* Optimizer:
+  * `src/include/optimizer/optimizer_defs.h`
+  * `src/optimizer/query_to_operator_transformer.cpp`
+  * `src/include/optimizer/logical_operators.h`
+  * `src/optimizer/logical_operators.cpp`
+  * `src/include/optimizer/physical_operators.h`
+  * `src/optimizer/physical_operators.cpp`
+  * `src/include/optimizer/operator_visitor.h`
+  * `src/include/optimizer/child_property_deriver.h`
+  * `src/optimizer/child_property_deriver.cpp`
+  * `src/include/optimizer/rule.h`
+  * `src/optimizer/rule.cpp`
+  * `src/include/optimizer/rules/implementation_rules.h`
+  * `src/optimizer/rules/implementation_rules.cpp`
+  * `src/include/optimizer/plan_generator.h`
+  * `src/optimizer/plan_generator.cpp`
+  * `test/optimizer/logical_operator_test.cpp`
+  * `test/optimizer/physical_operator_test.cpp`
+  * `test/optimizer/operator_transformer_test.cpp`
+* Planner:
+  * `src/include/planner/plannodes/plan_node_defs.h`
+  * `src/include/planner/plannodes/create_sequence_plan_node.h`
+  * `src/planner/plannodes/create_sequence_plan_node.cpp`
+  * `src/include/planner/plannodes/drop_sequence_plan_node.h`
+  * `src/planner/plannodes/drop_sequence_plan_node.cpp`
+  * `src/include/planner/plannodes/plan_visitor.h`
+* Execution:
+  * `src/include/execution/sql/ddl_executors.h`
+  * `src/execution/sql/ddl_executors.cpp`
+  * `test/execution/ddl_executors_test.cpp`
+* TrafficCop:
+  * `src/traffic_cop/traffic_cop_util.cpp`
+  * `src/traffic_cop/traffic_cop.cpp`
+* Catalog:
+  * `src/include/catalog/catalog_defs.h`
+  * `src/include/catalog/catalog_accessor.h`
+  * `src/catalog/catalog_accessor.cpp`
+  * `src/include/catalog/database_catalog.h`
+  * `src/catalog/database_catalog.cpp`
+  * `test/catalog/catalog_test.cpp`
+* Network
+  * `src/include/network/network_defs.h`
+  * `src/include/network/postgres/postgres_packet_writer.h`
 
 ## Architectural Design
 The pipeline starts with parsing `CREATE SEQUENCE` query into statement. After binding it, we send the parsed results into optimizer, which will create logical operators and physical operators of the sequence statement, and generate a plan node. The sequence plan node is then executed by DDL executor, which will insert new entries into database catalog.
