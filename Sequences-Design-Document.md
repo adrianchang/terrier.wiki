@@ -78,8 +78,15 @@ The pipeline starts with parsing `CREATE SEQUENCE` query into statement. After b
 
 The `DROP SEQUENCE` pipeline will go through the same process, and delete the corresponding entries from database catalog.
 
+For nextval and currval, we store the "value" in pg_sequence and lastest nextval value of the session in the temp table under temp namspace. The temp namespace will be created and deleted automatically for every session. And for each sequence that session have touched, we store its sequence id and nextval value into a row in the temp table.
+To implement the nextval and currval functionality, we follow the builtin function pipeline. And in order to make nextval and currval work as mini transaction, we create a mini transaction whenever a execute a query and pass that mini transaction to nextval and currval by storing in the execution context. 
+
+The mechanism for nextval is first we get the nextval from pg_sequence with sequence oid as index, update the value and stores it in temp table for that session's currval function to use in the future. And for currval, it will scan the temp table to find the sequence nextval we want. Then, we can just return that value.
+ 
 ## Design Rationale
 The goal of this design is to keep the create and drop pipeline similar to other classes, such as table and index. A sequence’s OID and name are stored in the `pg_class` catalog, just as table and index. Hence we can reuse some code in our implementation. The design of sequence unit tests also takes those of index as a reference.
+
+And for nextval and currval function, we treat it as a mini transaction by create a mini transaction ourself which will immediately commit when the computation is over. And to store the session local value(the latest nextval for a session), we use temp table that's built under temp namespace.
 
 ## Testing Plan
 We have added unit tests for each part of the pipeline, which currently include `parser_test`, `binder_test`, `logical_operator_test`, `physical_operator_test`, `operator_transformer_test`, `ddl_executors_test`, `catalog_test`.
@@ -89,8 +96,7 @@ We also plan to add more general tests such as integration tests with JUnit. Aft
 ## Trade-offs and Potential Problems
 Our implementation currently is able to create and drop sequence names in the `pg_class` catalog. However, the pointers to sequence object and sequence schema remain undefined, as we haven’t considered the metadata of a sequence or a sequence class that holds the current value. To pass the unit tests, we need to temporarily comment out lines 1541 and 1542 in [database_catalog.cpp](https://github.com/adrianchang/terrier/blob/15a9d6f9aa402a95a7876648df80847cf606d843/src/catalog/database_catalog.cpp#L1541), which assert the two pointers are not null.
 
+In currval function we need to scan through the temp table to get the desire nextval for a sequence. We might want to build an index for temp table so speed up the searching process.
+
 ## Future Work
-1. Create `pg_sequence` in database catalog to store sequence metadata. The structure will be similar to PostgreSQL's [`pg_sequence`](https://www.postgresql.org/docs/12/catalog-pg-sequence.html).
-2. Implement basic `nextval` and `currval` function with the newly added builtin function feature in this [pull request](https://github.com/cmu-db/terrier/pull/803).
-3. Implement the expected behavior for nextval and currval as in the PostgreSQL [documentation](https://www.postgresql.org/docs/12/functions-sequence.html).
-4. Implement other features like `minvalue`, `maxvalue`, `increment` to achieve the same behavior as in the PostgreSQL [documentation](https://www.postgresql.org/docs/12/sql-createsequence.html).
+1. Implement other features like `minvalue`, `maxvalue`, `increment` to achieve the same behavior as in the PostgreSQL [documentation](https://www.postgresql.org/docs/12/sql-createsequence.html).
