@@ -1,6 +1,6 @@
 ## Overview
 
-Implement the sequences feature which works as global counters that can generate unique sequence numbers.
+This project implements the sequences feature, which works as global counters that can generate unique sequence numbers.
 
 The sequences feature works similarly as the one in PostgreSQL.
 
