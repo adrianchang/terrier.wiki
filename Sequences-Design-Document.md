@@ -97,14 +97,17 @@ We have updated these files:
   * `script/testing/junit/src/SequenceTest.java`
 
 ## Architectural Design
-The pipeline starts with parsing `CREATE SEQUENCE` query into statement. After binding it, we send the parsed results into optimizer, which will create logical operators and physical operators of the sequence statement, and generate a plan node. The sequence plan node is then executed by DDL executor, which will insert new entries into database catalog.
+When initializing the database, a new catalog named `pg_sequence` is created, which stores the sequence metadata, including the value of sequence and its parameters. A temp table is created for each new connection under the temp namespace, which is used to store the session-local sequence values.
 
-The `DROP SEQUENCE` pipeline will go through the same process, and delete the corresponding entries from database catalog.
+The `CREATE SEQUENCE` pipeline starts with parsing query into a statement, by reusing the Postgres parser which can parse the sequence name and parameters. After binding it, we send the parsed results into optimizer and generate a plan node. The plan node is then executed and insert a new entry into `pg_class`, as well as a new entry in `pg_sequence` with a foreign key referencing the `pg_class` entry.
 
-For nextval and currval, we store the "value" in pg_sequence and lastest nextval value of the session in the temp table under temp namspace. The temp namespace will be created and deleted automatically for every session. And for each sequence that session have touched, we store its sequence id and nextval value into a row in the temp table.
-To implement the nextval and currval functionality, we follow the builtin function pipeline. And in order to make nextval and currval work as mini transaction, we create a mini transaction whenever a execute a query and pass that mini transaction to nextval and currval by storing in the execution context. 
+The `DROP SEQUENCE` pipeline will go through the same parsing and execution process, and delete the corresponding entries from `pg_class` and `pg_sequence`.
 
-The mechanism for nextval is first we get the nextval from pg_sequence with sequence oid as index, update the value and stores it in temp table for that session's currval function to use in the future. And for currval, it will scan the temp table to find the sequence nextval we want. Then, we can just return that value.
+The built-in function `nextval` takes a sequence name as input, and output the next sequence value. It first retrieves the corresponding entry from `pg_sequence`. Based on the value of `seqlastval` field, and other parameters such as `seqincrement`, it will increment the sequence. The new sequence value will be updated into the `pg_sequence` entry, and also updated into the corresponding entry in the session-local temp table.
+
+The built-in function `currval` takes a sequence name as input, and output the last value returned by `nextval` in the current session. If `nextval` has never been called, then the session-local temp table does not contain an entry for the sequence, and calling `currval` will throw an exception. If `nextval` has already been called, then `currval` will directly read the latest sequence value from the temp table.
+
+Both `nextval` and `currval` will commit a mini transaction during its execution. As a result, even if the query calling `nextval` is aborted, the sequence increment will not rollback, and `currval` will still return the updated value.
  
 ## Design Rationale
 The goal of this design is to keep the create and drop pipeline similar to other classes, such as table and index. A sequence’s OID and name are stored in the `pg_class` catalog, just as table and index. Hence we can reuse some code in our implementation. The design of sequence unit tests also takes those of index as a reference.
