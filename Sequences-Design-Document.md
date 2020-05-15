@@ -18,9 +18,7 @@ DROP SEQUENCE seq;
 ```
 
 ## Scope
-Currently, we have established the pipeline of the `CREATE SEQUENCE` and `DROP SEQUENCE` statements.
-
-The implementation has made changes in modules including parser, binder, optimizer, planner, execution, catalog, traffic_cop, network.
+The implementation has made changes in modules including parser, binder, optimizer, planner, execution, catalog, traffic_cop, network, recovery, junit.
 
 We have updated these files:
 * Parser:
@@ -59,23 +57,44 @@ We have updated these files:
   * `src/include/planner/plannodes/drop_sequence_plan_node.h`
   * `src/planner/plannodes/drop_sequence_plan_node.cpp`
   * `src/include/planner/plannodes/plan_visitor.h`
-* Execution:
-  * `src/include/execution/sql/ddl_executors.h`
-  * `src/execution/sql/ddl_executors.cpp`
-  * `test/execution/ddl_executors_test.cpp`
 * Catalog:
+  * `src/include/catalog/postgres/pg_sequence.h`
   * `src/include/catalog/catalog_defs.h`
   * `src/include/catalog/catalog_accessor.h`
   * `src/catalog/catalog_accessor.cpp`
+  * `src/include/catalog/postgres/builder.h`
+  * `src/catalog/postgres/builder.cpp`
   * `src/include/catalog/database_catalog.h`
   * `src/catalog/database_catalog.cpp`
   * `test/catalog/catalog_test.cpp`
+  * `src/include/catalog/postgres/pg_proc.h`
+* Execution:
+  * `src/include/execution/ast/builtins.h`
+  * `src/execution/sema/sema_builtin.cpp`
+  * `src/include/execution/sql/functions/string_functions.h`
+  * `src/execution/sql/functions/string_functions.cpp`
+  * `src/include/execution/vm/bytecodes.h`
+  * `src/include/execution/vm/bytecode_handlers.h`
+  * `src/execution/vm/bytecode_generator.cpp`
+  * `src/execution/vm/vm.cpp`
+  * `src/include/execution/exec/execution_context.h`
+  * `src/include/execution/sql/ddl_executors.h`
+  * `src/execution/sql/ddl_executors.cpp`
+  * `test/execution/ddl_executors_test.cpp`
 * TrafficCop:
+  * `src/include/traffic_cop/traffic_cop_defs.h`
   * `src/traffic_cop/traffic_cop_util.cpp`
   * `src/traffic_cop/traffic_cop.cpp`
 * Network
   * `src/include/network/network_defs.h`
   * `src/include/network/postgres/postgres_packet_writer.h`
+  * `src/include/network/connection_context.h`
+  * `src/network/postgres/postgres_protocol_interpreter.cpp`
+* Recovery
+  * `src/include/storage/recovery/recovery_manager.h`
+  * `src/storage/recovery/recovery_manager.cpp`
+* JUnit
+  * `script/testing/junit/src/SequenceTest.java`
 
 ## Architectural Design
 The pipeline starts with parsing `CREATE SEQUENCE` query into statement. After binding it, we send the parsed results into optimizer, which will create logical operators and physical operators of the sequence statement, and generate a plan node. The sequence plan node is then executed by DDL executor, which will insert new entries into database catalog.
