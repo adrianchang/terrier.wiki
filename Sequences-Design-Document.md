@@ -1,17 +1,21 @@
 ## Overview
 
-Implement the sequences feature which works as global counters and can be used as auto-increment keys for tables.
+Implement the sequences feature which works as global counters that can generate unique sequence numbers.
 
 The sequences feature works similarly as the one in PostgreSQL.
 
 * Support functionalities:
+  * Create and drop sequences
   * `nextval` function
   * `currval` function
-  * `SERIAL` attribute type
+  * Parameters (`INCREMENT`, `START`, `MINVALUE`, `MAXVALUE`, `CYCLE`)
 * Example usage:
-  * `CREATE SEQUENCE my_sequence`;
-  * `CREATE TABLE my_table_1 (id INTEGER NOT NULL DEFAULT nextval(‘my_sequence’))`;
-  * `CREATE TABLE my_table_2 (id SERIAL)`;
+```
+CREATE SEQUENCE seq INCREMENT BY 2 MINVALUE 3 MAXVALUE 10 START WITH 4 CYCLE;
+SELECT nextval('seq') FROM pg_sequence;  # The FROM clause is required by the current DBMS, where `pg_sequence` can be replaced with any dummy table
+SELECT currval('seq') FROM pg_sequence;
+DROP SEQUENCE seq;
+```
 
 ## Scope
 Currently, we have established the pipeline of the `CREATE SEQUENCE` and `DROP SEQUENCE` statements.
