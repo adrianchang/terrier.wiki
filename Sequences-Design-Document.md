@@ -12,7 +12,7 @@ The sequences feature works similarly as the one in PostgreSQL.
 * Example usage:
 ```
 CREATE SEQUENCE seq INCREMENT BY 2 MINVALUE 3 MAXVALUE 10 START WITH 4 CYCLE;
-SELECT nextval('seq') FROM pg_sequence;  # The FROM clause is required by the current DBMS, where `pg_sequence` can be replaced with any dummy table
+SELECT nextval('seq') FROM pg_sequence;  # The FROM clause is required by the current DBMS, where pg_sequence can be replaced with any dummy table
 SELECT currval('seq') FROM pg_sequence;
 DROP SEQUENCE seq;
 ```
@@ -103,4 +103,4 @@ Our implementation currently is able to create and drop sequence names in the `p
 In currval function we need to scan through the temp table to get the desire nextval for a sequence. We might want to build an index for temp table so speed up the searching process.
 
 ## Future Work
-1. Implement other features like `minvalue`, `maxvalue`, `increment` to achieve the same behavior as in the PostgreSQL [documentation](https://www.postgresql.org/docs/12/sql-createsequence.html).
+1. Implement other sequence parameters like `cache` to achieve the same behavior as in the PostgreSQL [documentation](https://www.postgresql.org/docs/12/sql-createsequence.html).
