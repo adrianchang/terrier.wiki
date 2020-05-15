@@ -110,19 +110,21 @@ The built-in function `currval` takes a sequence name as input, and output the l
 Both `nextval` and `currval` will commit a mini transaction during its execution. As a result, even if the query calling `nextval` is aborted, the sequence increment will not rollback, and `currval` will still return the updated value.
  
 ## Design Rationale
-The goal of this design is to keep the create and drop pipeline similar to other classes, such as table and index. A sequence’s OID and name are stored in the `pg_class` catalog, just as table and index. Hence we can reuse some code in our implementation. The design of sequence unit tests also takes those of index as a reference.
+The goal of this design is to keep the create and drop pipeline similar to other classes, such as table and index. A sequence’s OID and name are stored in the `pg_class` catalog, just as table and index. Its metadata are stored in `pg_sequence`, with a foreign key referencing the OID in `pg_class`. We have reused some code of the exisiting create/drop pipelines in our implementation. The design of sequence unit tests also takes those of index as a reference.
 
-And for nextval and currval function, we treat it as a mini transaction by create a mini transaction ourself which will immediately commit when the computation is over. And to store the session local value(the latest nextval for a session), we use temp table that's built under temp namespace.
+For `nextval` and `currval` function, in order to support mini transactions, we have passed the transaction manager into execution context (as an optional argument of its constructor, so the existing code base won't be affected), and the execution context is then passed to the built-in functions. During the execution of `nextval` and `currval`, we begin a new transaction and commit it once the function logics are completed.
+
+To support session-local `currval`, we decide to use a temp table for each session. It's created under the existing temp namespace, which is created when a new connection is established and deleted when the connection is closed. Therefore, the temp table will also be dropped during the session tear down. For each function call of `nextval`, the new sequence value is updated into both `pg_sequence` as a global latest value, and temp table as the result of next `currval` call. 
 
 ## Testing Plan
 We have added unit tests for each part of the pipeline, which currently include `parser_test`, `binder_test`, `logical_operator_test`, `physical_operator_test`, `operator_transformer_test`, `ddl_executors_test`, `catalog_test`.
 
-We also plan to add more general tests such as integration tests with JUnit. After the functionality is fully setup, we will write benchmarks to test performance against PostgreSQL.
+We have also added integration tests with JUnit, which include the basic usage of sequences, sequences with parameters, behaviors with multiple connections, and behaviors with transaction rollback.
 
 ## Trade-offs and Potential Problems
 Our implementation currently is able to create and drop sequence names in the `pg_class` catalog. However, the pointers to sequence object and sequence schema remain undefined, as we haven’t considered the metadata of a sequence or a sequence class that holds the current value. To pass the unit tests, we need to temporarily comment out lines 1541 and 1542 in [database_catalog.cpp](https://github.com/adrianchang/terrier/blob/15a9d6f9aa402a95a7876648df80847cf606d843/src/catalog/database_catalog.cpp#L1541), which assert the two pointers are not null.
 
-In currval function we need to scan through the temp table to get the desire nextval for a sequence. We might want to build an index for temp table so speed up the searching process.
+In `currval` function we need to scan through the temp table to get the desired value. We have assumed that for each session, there won't be a large number of different sequences, so it would be sufficient to do a sequential scan. However, it might be better to build an index for the temp table to speed up the searching process when the number of sequences grows larger.
 
 ## Future Work
 1. Implement other sequence parameters like `cache` to achieve the same behavior as in the PostgreSQL [documentation](https://www.postgresql.org/docs/12/sql-createsequence.html).
