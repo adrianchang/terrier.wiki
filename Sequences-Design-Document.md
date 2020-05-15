@@ -119,10 +119,12 @@ To support session-local `currval`, we decide to use a temp table for each sessi
 ## Testing Plan
 We have added unit tests for each part of the pipeline, which currently include `parser_test`, `binder_test`, `logical_operator_test`, `physical_operator_test`, `operator_transformer_test`, `ddl_executors_test`, `catalog_test`.
 
-We have also added integration tests with JUnit, which include the basic usage of sequences, sequences with parameters, behaviors with multiple connections, and behaviors with transaction rollback.
+We have also added JUnit integration tests in `SequenceTest.java`, which include the basic usage of sequences, sequences with parameters, behaviors with multiple connections, and behaviors with transaction rollback.
 
 ## Trade-offs and Potential Problems
-In `currval` function we need to scan through the temp table to get the desired value. We have assumed that for each session, there won't be a large number of different sequences, so it would be sufficient to do a sequential scan. However, it might be better to build an index for the temp table to speed up the searching process when the number of sequences grows larger.
+1. Our current implementation creates the temp table immediately after the temp namespace is created. In other words, a temp table is created for each connection, even if it won't use sequences in its session. This problem can affect the performance of DBMS when a large number of connections need to be created. A better approach could be to create a temp table when `nextval` is called for the first time. However, we find this hard to achieve due to the limited context a built-in function can access.
+
+2. In `currval` function we need to scan through the temp table to get the desired value. We have assumed that for each session, there won't be a large number of different sequences, so it would be sufficient to do a sequential scan. However, it might be better to build an index for the temp table to speed up the searching process when the number of sequences grows larger.
 
 ## Future Work
 1. Implement other sequence parameters like `cache` to achieve the same behavior as in the PostgreSQL [documentation](https://www.postgresql.org/docs/12/sql-createsequence.html).
