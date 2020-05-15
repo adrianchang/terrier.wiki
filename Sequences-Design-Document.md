@@ -122,8 +122,6 @@ We have added unit tests for each part of the pipeline, which currently include 
 We have also added integration tests with JUnit, which include the basic usage of sequences, sequences with parameters, behaviors with multiple connections, and behaviors with transaction rollback.
 
 ## Trade-offs and Potential Problems
-Our implementation currently is able to create and drop sequence names in the `pg_class` catalog. However, the pointers to sequence object and sequence schema remain undefined, as we haven’t considered the metadata of a sequence or a sequence class that holds the current value. To pass the unit tests, we need to temporarily comment out lines 1541 and 1542 in [database_catalog.cpp](https://github.com/adrianchang/terrier/blob/15a9d6f9aa402a95a7876648df80847cf606d843/src/catalog/database_catalog.cpp#L1541), which assert the two pointers are not null.
-
 In `currval` function we need to scan through the temp table to get the desired value. We have assumed that for each session, there won't be a large number of different sequences, so it would be sufficient to do a sequential scan. However, it might be better to build an index for the temp table to speed up the searching process when the number of sequences grows larger.
 
 ## Future Work
