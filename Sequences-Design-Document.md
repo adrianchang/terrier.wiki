@@ -12,7 +12,7 @@ The sequences feature works similarly as the one in PostgreSQL.
 * Example usage:
 ```
 CREATE SEQUENCE seq INCREMENT BY 2 MINVALUE 3 MAXVALUE 10 START WITH 4 CYCLE;
-SELECT nextval('seq') FROM pg_sequence;  # The FROM clause is required by the current DBMS, where pg_sequence can be replaced with any dummy table
+SELECT nextval('seq') FROM pg_sequence;  -- The FROM clause is required by the current DBMS, where pg_sequence can be replaced with any dummy table
 SELECT currval('seq') FROM pg_sequence;
 DROP SEQUENCE seq;
 ```
